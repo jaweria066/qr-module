@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test QR Validation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 600px;
+            margin: auto;
+            background-color: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .granted {
+            color: green;
+            font-weight: bold;
+        }
+        .denied {
+            color: red;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔐 QR Access Validation Test</h1>
+    
+    <div class="card">
+        <h2>Jaweria (User ID: 54320)</h2>
+        <p>Booking: Room B201 | 14:00 - 16:00</p>
+        <button onclick="testAccess(54320, 101, '2026-03-22T14:30:00Z')">
+            Test Access at 14:30 (During Booking)
+        </button>
+        <button onclick="testAccess(54320, 101, '2026-03-22T13:00:00Z')">
+            Test Access at 13:00 (Before Booking)
+        </button>
+        <button onclick="testAccess(54320, 102, '2026-03-22T14:30:00Z')">
+            Test Wrong Room (B202)
+        </button>
+    </div>
+    
+    <div class="card">
+        <h2>Roba (User ID: 54321)</h2>
+        <p>Booking: Room B202 | 10:00 - 12:00</p>
+        <button onclick="testAccess(54321, 102, '2026-03-22T10:30:00Z')">
+            Test Access at 10:30 (During Booking)
+        </button>
+        <button onclick="testAccess(54321, 101, '2026-03-22T10:30:00Z')">
+            Test Wrong Room (B201)
+        </button>
+    </div>
+    
+    <div class="card">
+        <h2>Unknown User (User ID: 99999)</h2>
+        <p>No Bookings</p>
+        <button onclick="testAccess(99999, 101, '2026-03-22T14:30:00Z')">
+            Test Access Any Room
+        </button>
+    </div>
+    
+    <div class="card">
+        <h2>📋 Test Result</h2>
+        <div class="result" id="result">
+            Click any button to test validation...
+        </div>
+    </div>
+    
+    <script>
+        async function testAccess(userId, roomId, scanTime) {
+            const requestBody = {
+                qrData: JSON.stringify({ roomId: roomId }),
+                userId: userId,
+                scanTime: scanTime
+            };
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '🔄 Testing...';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/qr/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                const data = await response.json();
+                
+                if (data.access === 'GRANTED') {
+                    resultDiv.innerHTML = `
+                        <span class="granted">✅ ACCESS GRANTED</span><br><br>
+                        ${JSON.stringify(data, null, 2)}
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <span class="denied">❌ ACCESS DENIED</span><br><br>
+                        ${JSON.stringify(data, null, 2)}
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Error: ${error.message}<br><br>Make sure server is running on port 3000`;
+            }
+        }
+    </script>
+</body>
+</html>
